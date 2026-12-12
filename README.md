@@ -134,7 +134,7 @@ Run locally if Node and Android tooling are installed:
 
 ```bash
 npm install
-npm run android:apk
+DASHBOARD_API_BASE=https://2e0lxy.uk npm run android:apk
 ```
 
 On GitHub, set the repository variable `DASHBOARD_API_BASE` to the HTTPS backend URL, then open **Actions -> Build Android APK -> Run workflow**. The debug APK is uploaded as the `ecowitt-weather-debug-apk` artifact.
@@ -173,3 +173,5 @@ When `SATELLITE_AI_IMAGES_ENABLED=true`, Gemini also receives the latest two mat
 - Never commit real keys in `.env`.
 - Keep `.env` server-side only.
 - Rotate keys if accidentally exposed.
+
+Production web hosting uses the 2e0lxy.uk shared styles and navigation at the domain root. The Android build packages Tailwind, icons and Chart.js locally. Versioned debug prereleases use runner-generated signing keys and may require uninstalling a previous test build.

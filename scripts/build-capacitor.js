@@ -8,6 +8,23 @@ fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 
 let html = fs.readFileSync(path.join(root, 'static', 'weather.html'), 'utf8');
+// The site navigation and approved web layout are maintained by the web host.
+html = html.replace(/<script src="\/(global-nav|weather-approved)\.js[^"]*"><\/script>/g, '')
+  .replace(/<link [^>]*href="\/(radio-theme|weather-approved)\.css[^"]*">/g, '')
+  .replace(/<link [^>]*href="\/weather-tailwind.css[^"]*">/, '<link rel="stylesheet" href="dashboard.css">');
+require('child_process').execFileSync(process.execPath, [
+  require.resolve('tailwindcss/lib/cli.js'), '--content', 'static/weather.html', '--output', 'dist/dashboard.css', '--minify'
+]);
+fs.copyFileSync('node_modules/chart.js/dist/chart.umd.js', path.join(dist, 'chart.js'));
+const fonts = ['regular','bold','fill'];
+for (const weight of fonts) {
+  fs.cpSync('node_modules/@phosphor-icons/web/src/' + weight, path.join(dist, weight), {
+    recursive: true, filter: name => !/\.(svg|json)$/.test(name)
+  });
+}
+html = html.replace('https://cdn.jsdelivr.net/npm/chart.js', 'chart.js')
+  .replace('<script src="https://unpkg.com/@phosphor-icons/web"></script>',
+    fonts.map(w => '<link rel="stylesheet" href="' + w + '/style.css">').join(''));
 if (process.env.DASHBOARD_API_BASE) {
   const base = new URL(process.env.DASHBOARD_API_BASE);
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash) {
@@ -16,7 +33,7 @@ if (process.env.DASHBOARD_API_BASE) {
   html = html.replace("BACKEND_API_CANDIDATE_BASES: ['', '/weather-dashboard']",
     () => 'BACKEND_API_CANDIDATE_BASES: ' + JSON.stringify([base.href.replace(/\/$/, '')]));
 } else {
-  console.warn('DASHBOARD_API_BASE missing. Bundled assets require a same-origin API.');
+  throw new Error('Set DASHBOARD_API_BASE to your HTTPS server');
 }
 fs.writeFileSync(path.join(dist, 'index.html'), html);
 

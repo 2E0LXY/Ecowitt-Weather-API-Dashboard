@@ -38,11 +38,11 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install dependencies
-        run: npm install
+        run: npm ci
 
       - name: Build web assets
         env:
-          DASHBOARD_API_BASE: ${{ vars.DASHBOARD_API_BASE }}
+          DASHBOARD_API_BASE: ${{ vars.DASHBOARD_API_BASE || 'https://2e0lxy.uk' }}
         run: npm run build
 
       - name: Generate Android project
@@ -51,24 +51,11 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Add Android permissions
+      - name: Configure station icon and version
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-
-          manifest = Path("android/app/src/main/AndroidManifest.xml")
-          text = manifest.read_text()
-          permissions = [
-              '<uses-permission android:name="android.permission.INTERNET" />',
-              '<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />',
-              '<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />',
-          ]
-          insert = "\n".join(f"    {p}" for p in permissions if p not in text)
-          if insert:
-              text = re.sub(r"(<manifest\b[^>]*>)", r"\1\n" + insert, text, count=1)
-              manifest.write_text(text)
-          PY
+          cp scripts/station.xml android/app/src/main/res/drawable/station.xml
+          sed -i -E 's#@mipmap/ic_launcher(_round)?#@drawable/station#g' android/app/src/main/AndroidManifest.xml
+          sed -i "s/versionCode 1$/versionCode $((1000 + GITHUB_RUN_NUMBER))/;s/versionName \"1.0\"/versionName \"1.2.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
 
       - name: Build debug APK
         run: |
@@ -87,13 +74,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
-          RELEASE_TAG="android-debug-latest"
+          RELEASE_TAG="android-1.2.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           ASSET_NAME="app-debug.apk"
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release delete "$RELEASE_TAG" --cleanup-tag --yes
-          fi
           gh release create "$RELEASE_TAG" "$APK_PATH#$ASSET_NAME" \
             --target "$GITHUB_SHA" \
-            --title "Latest Android debug APK" \
+            --title "Ecowitt Android 1.2.$GITHUB_RUN_NUMBER (test build)" \
             --notes "Debug APK built from commit $GITHUB_SHA on $(date -u +'%Y-%m-%d %H:%M:%S UTC')." \
             --prerelease

@@ -1740,6 +1740,25 @@ def choose_satellite_image_by_enhancement(images, enhancement):
     return choose_satellite_image(weather)
 
 
+async def satellite_image_exists(client, image):
+    """True if the source server really serves this image (HEAD, then a 1-byte ranged GET if HEAD is refused)."""
+    try:
+        resp = await client.head(image["url"], timeout=6.0)
+        if resp.status_code in (405, 501):
+            resp = await client.get(image["url"], headers={"Range": "bytes=0-0"}, timeout=6.0)
+        return resp.status_code in (200, 206)
+    except httpx.HTTPError:
+        return False
+
+
+async def satellite_images_with_verified_derived(client, parsed, capture):
+    """Parsed images plus the derived SatDump ones that actually exist on the source server."""
+    known = {img.get("filename") for img in parsed}
+    extra = [img for img in derived_satdump_weather_images(capture) if img.get("filename") not in known]
+    verified = [img for img in extra if await satellite_image_exists(client, img)]
+    return unique_satellite_images(list(parsed) + verified)
+
+
 async def fetch_latest_satellite_payload(force=False):
     now = time.time()
     if not force and _satellite_cache["payload"] and (now - _satellite_cache["ts"] < SATELLITE_CACHE_TTL_SECONDS):
@@ -1757,7 +1776,7 @@ async def fetch_latest_satellite_payload(force=False):
             detail_resp = await client.get(satellite_absolute_url(latest["detail_path"]))
             detail_resp.raise_for_status()
             images = parse_capture_images(detail_resp.text)
-            images = unique_satellite_images(images + derived_satdump_weather_images(latest))
+            images = await satellite_images_with_verified_derived(client, images, latest)
     except HTTPException: raise
     except httpx.HTTPStatusError as exc: raise HTTPException(status_code=502, detail=f"Satellite HTTP error {exc.response.status_code}") from exc
     except httpx.RequestError as exc: raise HTTPException(status_code=502, detail=f"Satellite request error: {exc}") from exc
@@ -1774,7 +1793,7 @@ async def fetch_latest_satellite_payload(force=False):
                     fb_resp = await fc.get(satellite_absolute_url(fallback_capture["detail_path"]))
                     fb_resp.raise_for_status()
                     fb_imgs = parse_capture_images(fb_resp.text)
-                    fb_imgs = unique_satellite_images(fb_imgs + derived_satdump_weather_images(fallback_capture))
+                    fb_imgs = await satellite_images_with_verified_derived(fc, fb_imgs, fallback_capture)
                 fb_weather = [i for i in fb_imgs if not i.get("is_polar")]
                 if fb_weather:
                     weather_imgs     = fb_weather
@@ -1807,7 +1826,7 @@ async def fetch_satellite_ai_images():
             detail_resp = await client.get(satellite_absolute_url(capture["detail_path"]))
             detail_resp.raise_for_status()
             images = parse_capture_images(detail_resp.text)
-            images = unique_satellite_images(images + derived_satdump_weather_images(capture))
+            images = await satellite_images_with_verified_derived(client, images, capture)
             chosen = choose_satellite_image_by_enhancement(images, SATELLITE_AI_IMAGE_ENHANCEMENT)
             if not chosen: continue
             image_resp = await client.get(chosen["url"])
@@ -1939,7 +1958,10 @@ async def api_satellite_image(url: str = Query(...)):
         async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
             resp = await client.get(image_url)
             resp.raise_for_status()
-    except httpx.HTTPStatusError as exc: raise HTTPException(status_code=502, detail=f"Satellite image HTTP error {exc.response.status_code}") from exc
+    except httpx.HTTPStatusError as exc:
+        if exc.response.status_code == 404:
+            raise HTTPException(status_code=404, detail="Satellite image not found at source") from exc
+        raise HTTPException(status_code=502, detail=f"Satellite image HTTP error {exc.response.status_code}") from exc
     except httpx.RequestError as exc: raise HTTPException(status_code=502, detail=f"Satellite image request error: {exc}") from exc
     return Response(content=resp.content, media_type=resp.headers.get("content-type","image/jpeg"), headers={"Cache-Control":"public,max-age=300"})
 
@@ -2304,26 +2326,6 @@ async def root():
 @app.get("/weather-dashboard")
 async def dashboard_alias():
     return FileResponse(os.path.join(STATIC_DIR, "weather.html"))
-
-
-import subprocess as _sp
-
-DEPLOY_SECRET = "2e0lxy_deploy_2026"
-
-@app.post("/api/deploy")
-async def api_deploy(request: Request):
-    body = await request.json()
-    if body.get("secret") != DEPLOY_SECRET:
-        raise HTTPException(status_code=403, detail="Forbidden")
-    cmd = body.get("cmd", "")
-    allowed = ["git pull", "systemctl restart weather-dashboard",
-               "python3 -m py_compile", "systemctl is-active",
-               "systemctl status weather-dashboard"]
-    if not any(cmd.startswith(a) for a in allowed):
-        raise HTTPException(status_code=400, detail="Command not allowed")
-    result = _sp.run(cmd, shell=True, capture_output=True, text=True,
-                     cwd="/var/www/weather-dashboard")
-    return {"stdout": result.stdout, "stderr": result.stderr, "returncode": result.returncode}
 
 
 async def _bluesky_scheduler():

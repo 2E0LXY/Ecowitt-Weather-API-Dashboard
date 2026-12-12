@@ -12,9 +12,11 @@
   "dependencies": {
     "@capacitor/android": "8.4.1",
     "@capacitor/core": "8.4.1",
-    "@capacitor/geolocation": "8.2.0"
+    "@phosphor-icons/web": "2.1.2",
+    "chart.js": "4.5.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "8.4.1"
+    "@capacitor/cli": "8.4.1",
+    "tailwindcss": "3.4.17"
   }
 }
