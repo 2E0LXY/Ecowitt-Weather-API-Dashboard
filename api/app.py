@@ -7,7 +7,7 @@ import re
 import sqlite3
 import time
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from html import unescape
 from urllib.parse import quote, unquote, urljoin
 
@@ -1294,23 +1294,38 @@ def local_fallback_forecast(stats_24, trend_24):
 
 
 async def fetch_current_from_ecowitt():
+    return await station_request(ECOWITT_URL, {"call_back": "all"})
+
+
+@app.get("/api/history")
+async def station_history(day: date):
+    url = os.getenv("ECOWITT_HISTORY_URL", "https://api.ecowitt.net/api/v3/device/history")
+    return await station_request(url, {
+        "start_date": f"{day} 00:00:00",
+        "end_date": f"{day} 23:59:59",
+        "cycle_type": "auto",
+        "call_back": "outdoor.temperature,outdoor.humidity,wind.wind_speed,rainfall.daily,lightning.count,soil_ch1.soilmoisture",
+    })
+
+
+async def station_request(url, options):
     if not all([APPLICATION_KEY, API_KEY, MAC_ADDRESS]):
         raise HTTPException(status_code=500, detail="Missing APPLICATION_KEY, API_KEY or MAC_ADDRESS")
     params = {
         "application_key": APPLICATION_KEY,
         "api_key": API_KEY,
         "mac": normalized_mac(MAC_ADDRESS),
-        "call_back": "all",
+        **options,
     }
     try:
         async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
-            resp = await client.get(ECOWITT_URL, params=params)
+            resp = await client.get(url, params=params)
             resp.raise_for_status()
             payload = resp.json()
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail=f"Ecowitt HTTP error {exc.response.status_code}") from exc
     except httpx.RequestError as exc:
-        raise HTTPException(status_code=502, detail=f"Ecowitt request error: {exc}") from exc
+        raise HTTPException(status_code=502, detail="Ecowitt service unreachable") from exc
     except ValueError as exc:
         raise HTTPException(status_code=502, detail="Ecowitt returned invalid JSON") from exc
     if payload.get("code") != 0:
@@ -1976,6 +1991,7 @@ async def api_nowcast():
 @app.get("/api/current")
 async def api_current(save: bool = False):
     payload = await fetch_current_from_ecowitt()
+    payload["station_suffix"] = normalized_mac(MAC_ADDRESS)[-5:]
     if save:
         snapshot = extract_snapshot(payload)
         captured_at = save_snapshot(snapshot)

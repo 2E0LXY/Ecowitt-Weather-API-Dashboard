@@ -2,8 +2,8 @@
 
 Live weather dashboard for Ecowitt stations with:
 - live current conditions
-- user-entered Ecowitt and Weather Underground API details
-- GPS-based local Weather Underground PWS and Cefas WaveNet buoy lookups
+- server-configured Ecowitt and Weather Underground API credentials
+- Configured local Weather Underground PWS and Cefas WaveNet buoy lookups
 - local SQLite history storage
 - trend/stat summaries from saved data
 - optional Gemini AI 24-hour forecast narrative
@@ -17,7 +17,7 @@ This project has two parts:
 
 The backend can auto-save periodic snapshots (recommended on VPS via systemd timer), so your trends and AI summary survive browser refreshes and reconnects.
 
-The dashboard also has a **Setup** panel. Users can enter their Ecowitt Application Key, Ecowitt API Key, station MAC address, and Weather Underground API key. The browser stores those values in localStorage and sends them to the FastAPI backend for that user's requests. Custom user station snapshots are not saved into the shared SQLite database.
+Configure one station per backend in api/.env. Live data and daily history require FastAPI. All clients share the same station. Select an instrument to jump to its detailed readings. Gauge arcs stop at the printed limits while numeric values show the actual reading.
 
 ## Project structure
 
@@ -111,8 +111,8 @@ Open:
 - `GET /health` health check
 - `GET /api/current` fetch latest Ecowitt payload
 - `GET /api/current?save=1` fetch latest + save snapshot
-- `GET /api/current?application_key=...&api_key=...&mac=...` fetch a user station without saving to the shared DB
-- `GET /api/history?application_key=...&api_key=...&mac=...&start_date=...&end_date=...` fetch user station history
+
+- `GET /api/history?day=2026-06-01` fetch one day for the configured station
 - `POST /api/snapshot` save one snapshot
 - `GET /api/trend?hours=6` trend summary from DB
 - `GET /api/stats?hours=24` 24h DB stats
@@ -120,11 +120,11 @@ Open:
 - `GET /api/ai-forecast` AI text summary using DB + current data
 - `GET /api/satellite/latest` latest METEOR capture metadata + proxied image URL
 - `GET /api/satellite/image?url=...` proxied satellite image stream
-- `GET /api/wu/nearby?wu_api_key=...&lat=...&lon=...` local Weather Underground PWS stations
-- `GET /api/cefas/buoys?lat=...&lon=...` Cefas WaveNet marine buoys within 100 miles
-- `GET /api/nowcast?...` short-term nowcast using the user's station and WU location where supplied
+- `GET /api/wu/nearby` configured station area
+- `GET /api/cefas/buoys` configured station area
+- `GET /api/nowcast` configured station area
 
-Marine buoy data returns `not_near_marine_buoys` when no Cefas WaveNet buoy is within 100 miles of the user's location.
+Marine buoy data returns `not_near_marine_buoys` when no Cefas WaveNet buoy is within 100 miles of the configured location.
 
 ## Android APK build
 
@@ -137,9 +137,9 @@ npm install
 npm run android:apk
 ```
 
-On GitHub, open **Actions -> Build Android APK -> Run workflow**. The debug APK is uploaded as the `ecowitt-weather-debug-apk` artifact.
+On GitHub, set the repository variable `DASHBOARD_API_BASE` to the HTTPS backend URL, then open **Actions -> Build Android APK -> Run workflow**. The debug APK is uploaded as the `ecowitt-weather-debug-apk` artifact.
 
-The APK bundles the dashboard UI and calls the configured FastAPI backend for Ecowitt, Weather Underground, and marine data. In the app, open **Setup**, enter the user's API details, then tap **Use GPS**.
+Set DASHBOARD_API_BASE to your HTTPS backend URL before building Capacitor assets. Do not include credentials in the URL. Web deployments use same-origin routes.
 
 ## AI failover behavior
 
