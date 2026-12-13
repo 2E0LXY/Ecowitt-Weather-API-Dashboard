@@ -2366,3 +2366,67 @@ async def start_bluesky_scheduler():
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=False)
+
+
+# Direct distribution volunteers are separate from station data and the web root.
+BETA_DB = os.getenv("WEATHER_BETA_DB", "/var/lib/ecowitt-testers/volunteers.sqlite")
+_beta_limits = {}
+
+
+@app.post("/api/weather-beta")
+async def weather_beta(request: Request):
+    import hashlib
+    import secrets
+    from fastapi.responses import JSONResponse
+
+    if request.headers.get("origin") != "https://www.2e0lxy.uk":
+        raise HTTPException(403, "Use the registration page")
+    if not request.headers.get("content-type", "").startswith("application/json"):
+        raise HTTPException(415, "JSON required")
+    size = request.headers.get("content-length", "")
+    if not size.isdecimal() or len(size) > 4 or int(size) > 1024:
+        raise HTTPException(413, "Invalid size")
+    now = int(time.time())
+    client = (request.client.host if request.client else "unknown")
+    if len(_beta_limits) >= 4096:
+        for ip, (until, _) in list(_beta_limits.items()):
+            if until <= now:
+                del _beta_limits[ip]
+    until, count = _beta_limits.get(client, (now + 600, 0))
+    if now >= until:
+        until, count = now + 600, 0
+    if count >= 12 or (len(_beta_limits) >= 4096 and client not in _beta_limits):
+        raise HTTPException(429, "Please try again in ten minutes")
+    _beta_limits[client] = (until, count + 1)
+    try:
+        body = await request.json()
+    except ValueError:
+        raise HTTPException(400, "Invalid request")
+    if not isinstance(body, dict) or body.get("website"):
+        raise HTTPException(400, "Invalid registration")
+    token = body.get("withdraw")
+    rights = body.get("request") in ("Access","Correction","Deletion")
+    if token is None:
+        email = str(body.get("email", "")).strip().lower()
+        if ((not rights and body.get("consent") is not True) or len(email) > 254 or '..' in email
+                or not re.fullmatch(r"[a-z0-9_+%-][a-z0-9._+%-]{0,63}@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,63}", email)):
+            raise HTTPException(422, "Provide a valid email and consent")
+        secret = secrets.token_urlsafe(32)
+    elif not isinstance(token, str) or not re.fullmatch(r"[\w-]{43}", token):
+        raise HTTPException(400, "Invalid removal link")
+    else:
+        secret = token
+    digest = hashlib.sha256(secret.encode()).hexdigest()
+    with sqlite3.connect(BETA_DB, timeout=3) as db:
+        db.execute("CREATE TABLE IF NOT EXISTS volunteers(email TEXT PRIMARY KEY, registered INTEGER, removal TEXT UNIQUE, policy TEXT)")
+        db.execute("DELETE FROM volunteers WHERE registered <= ?", (now-90*86400,))
+        db.execute("CREATE TABLE IF NOT EXISTS requests(email TEXT, purpose TEXT, created INTEGER, UNIQUE(email,purpose))")
+        db.execute("DELETE FROM requests WHERE created <= ?", (now-30*86400,))
+        if rights and token is None:
+            db.execute("INSERT OR IGNORE INTO requests VALUES (?,?,?)", (email,body["request"],now))
+        elif token is None:
+            db.execute("INSERT OR IGNORE INTO volunteers VALUES (?,?,?,?)", (email,now,digest,"2026-12-13"))
+        else:
+            db.execute("DELETE FROM volunteers WHERE removal=?", (digest,))
+    return JSONResponse({"ok": True, "key": secret if token is None else None},
+                        headers={"Cache-Control": "no-store"})

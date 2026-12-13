@@ -137,7 +137,7 @@ npm install
 DASHBOARD_API_BASE=https://2e0lxy.uk npm run android:apk
 ```
 
-On GitHub, set the repository variable `DASHBOARD_API_BASE` to the HTTPS backend URL, then open **Actions -> Build Android APK -> Run workflow**. The debug APK is uploaded as the `ecowitt-weather-debug-apk` artifact.
+On GitHub, set the repository variable `DASHBOARD_API_BASE` to the HTTPS backend URL, then open **Actions -> Build Android APK -> Run workflow**. The unsigned release is uploaded as the `ecowitt-weather-unsigned` artifact.
 
 Set DASHBOARD_API_BASE to your HTTPS backend URL before building Capacitor assets. Do not include credentials in the URL. Web deployments use same-origin routes.
 
@@ -174,4 +174,21 @@ When `SATELLITE_AI_IMAGES_ENABLED=true`, Gemini also receives the latest two mat
 - Keep `.env` server-side only.
 - Rotate keys if accidentally exposed.
 
-Production web hosting uses the 2e0lxy.uk shared styles and navigation at the domain root. The Android build packages Tailwind, icons and Chart.js locally. Versioned debug prereleases use runner-generated signing keys and may require uninstalling a previous test build.
+Production web hosting uses the 2e0lxy.uk shared styles and navigation at the domain root. The Android build packages Tailwind, icons and Chart.js locally. Legacy debug builds need to be uninstalled before installing the signed release.
+
+## Direct Android releases
+
+Serve index.html, site.js, site.css, install.png, latest.json and the signed APK under /weather-android/ on www.2e0lxy.uk. Keep Python scripts, release keys and databases outside the web root.
+
+The Actions workflow builds an unsigned release artifact. Verify the artifact SHA-256 from GitHub before signing. Use the existing direct-distribution key on the production host. Back up the key and its passphrase separately in secure storage. Never commit them. From the private signing directory, with the new artifact extracted and VERSION set to the build version, run
+
+    java -cp 'tools/usr/share/java/*' com.android.apksigner.ApkSignerTool sign --ks direct.p12 --ks-pass file:direct.pass --out "Ecowitt-$VERSION.apk" app-release-unsigned.apk
+    java -cp 'tools/usr/share/java/*' com.android.apksigner.ApkSignerTool verify --verbose --print-certs "Ecowitt-$VERSION.apk"
+
+Confirm the certificate matches the previous release. Each new build needs a higher version code. Install the versioned APK first, update the release notes, static download link and checksum, then publish latest.json last. The app checks this manifest on launch, resume and hourly while active. It never silently installs a package.
+
+## Tester administration
+
+Use SSH on the website host. Run python3 /root/ecowitt-android/review.py counts, volunteers or requests. Review requests regularly, verify ownership before disclosing or changing records, and remove resolved requests. Do not post personal data in GitHub. Signups are unverified expressions of interest. Confirm address ownership before adding volunteers in Play Console. Only Google Play opt-ins count. No invitations are sent automatically.
+
+The service user owns /var/lib/ecowitt-testers (0700). The FastAPI route /api/weather-beta requires same-origin JSON. Cron runs expire.py hourly, removing registrations after 90 days and privacy requests after 30 days. Apply removal requests to any exported lists as well.

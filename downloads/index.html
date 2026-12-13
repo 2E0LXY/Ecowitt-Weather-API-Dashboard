@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eff5f8"><meta name="referrer" content="no-referrer">
+<title>Ecowitt Weather for Android · 2E0LXY</title>
+<link rel="stylesheet" href="site.css"><script defer src="site.js"></script>
+</head><body><main>
+<header><a class="brand" href="/"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#103655"/><path d="M7 17H23a5 5 0 1 0-5-5M6 22h23a4 4 0 1 0-4-4M10 27h10a4 4 0 1 1-4 4" stroke="#86eee0" fill="none" stroke-width="2.5" stroke-linecap="round"/></svg>2E0LXY</a>
+<nav><a href="#install">Installation</a><a href="#history">Versions</a><a href="#beta">Join the beta</a></nav></header>
+<section class="hero"><div class="pitch"><b class="label">TINGLEY · WEST YORKSHIRE</b>
+<h1>Ecowitt Weather<br>for Android</h1>
+<p>See what’s happening at the Tingley station. Track wind, rainfall and temperature through the day, then explore forecasts and satellite imagery.</p>
+<a class="action" id="download" download href="Ecowitt-1.3.19.apk"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>Download APK</a>
+<a class="web" href="/weather-dashboard/static/weather.html">Open web dashboard ↗</a>
+<small id="meta">Version 1.3.19 · Android 7.0+ · Direct download</small>
+</div>
+<div class="preview"><div class="sky"><i></i><i></i><i></i></div>
+<div class="screen"><div class="speaker"></div><div class="station">Ecowitt Station</div><div class="sub">Tingley &nbsp; / &nbsp; Sample readings</div>
+<div class="tabs">Live Data　　　 Satellite　　 History</div>
+<div id="meters"></div><div class="sub">Temperature · 24 hours</div>
+<svg viewBox="0 0 260 58" width="100%" aria-hidden="true"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#5ce2d0" stop-opacity=".45"/><stop offset="1" stop-color="#5ce2d0" stop-opacity="0"/></linearGradient></defs><path fill="url(#shade)" stroke="#5ce2d0" stroke-width="2" d="M0 39L16 36 27 41 42 38 56 45 71 36 78 38 89 26 106 29 117 18 135 21 153 10 166 15 189 7 210 17 225 14 243 25 260 24V65H0Z"/></svg></div>
+</div></section>
+<section id="install" class="pair"><div><b class="label">INSTALLATION</b><h2>Get it on your phone</h2>
+<ol><li>Download the APK on your Android device and open it from Downloads.</li>
+<li>If Android asks, allow this browser or file manager to install unknown apps. Choose <strong>Install</strong>, then switch that permission off again. Keep Play Protect enabled.</li>
+<li>Open <strong>Ecowitt Weather</strong>. No account is needed. If you installed the old debug APK, uninstall it first. This clears its local settings.</li></ol>
+<p>While online, the app checks for updates when opened, on return and hourly while in use. Tap the update notice to download a new version. You approve each installation.</p></div>
+<aside><img src="install.png" width="164" height="164" alt="QR code for this installation page"><strong>Scan with your phone</strong><small>Opens this download page</small></aside></section>
+<section id="beta" class="pair"><div><b class="label">GOOGLE PLAY · VOLUNTEERS</b><h2>Help test the app</h2>
+<p>Have an Android phone? Join the invitation list for the Google Play closed test. We’ll ask you to opt in through Play, stay enrolled for at least 14 consecutive days and share feedback.</p>
+<p>Signing up here or installing the APK doesn’t count towards Google’s test.</p></div>
+<form id="join"><label for="email">Google Play email</label>
+<input required id="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
+<input hidden name="website" tabindex="-1" autocomplete="off">
+<label class="check"><input type="checkbox" required><span>I agree that 2E0LXY may store my email for 90 days, contact me about this test and share it with Google Play to invite me. <a href="#privacy">Privacy policy</a></span></label>
+<button class="action">Join the tester list</button>
+<output role="status"></output><a hidden id="removal">Save my private withdrawal link</a></form>
+<div hidden id="leave"><h3>Withdraw from the tester list</h3><button class="action">Remove my registration</button><p role="status"></p></div>
+</section>
+<section id="history"><b class="label">RELEASE NOTES</b><h2>Version history</h2>
+<article><strong>1.3.19</strong><time>13 Dec 2026</time><span>First release with a stable signing key. Adds in-app update alerts and a privacy link.</span></article>
+<details><summary>Check the APK’s SHA-256 checksum</summary><code id="hash"></code></details>
+<article><strong>1.2.18</strong><time>12 Dec 2026</time><span>Debug build with six instrument gauges, station history and bundled charts.</span></article>
+<article><strong>Earlier build</strong><time>13 Aug 2026</time><span>Original Android test package.</span></article></section>
+<section id="privacy"><b class="label">13 DECEMBER 2026</b><h2>Privacy policy</h2>
+<p>2E0LXY operates this independent dashboard and the Android app. The app requests weather data, images and version information over HTTPS. Servers receive network information such as your IP address and request time. Satellite images may load from external providers. The app uses local storage for update reminders. It does not require your device location or a Google login.</p>
+<p>Volunteering is optional. With your consent, we store your email, signup time, consent version and a hashed removal code on the server for up to 90 days. We use your email only for test invitations and feedback, including adding it to the Google Play tester list. No advertising or sale of your data.</p>
+<p>Save the withdrawal link after registration to delete your signup. If already enrolled, leave the test separately in Google Play. For access, correction or deletion, use the private form below. We’ll use your address to verify and handle your request. Requests are retained for up to 30 days. See also the <a href="/privacy.html">site privacy page</a>. You can also complain to the UK Information Commissioner’s Office.</p><details><summary>Contact 2E0LXY about my data</summary><form id="rights"><label>Registration email<input type="email" required maxlength="254" autocomplete="email"></label><label>Request <select style="padding:10px"><option>Access</option><option>Correction</option><option>Deletion</option></select></label> <button class="action">Send request</button><output role="status"></output></form></details></section>
+<footer>2E0LXY · Independent station dashboard <a href="#">Back to top ↑</a></footer>
+</main></body></html>
