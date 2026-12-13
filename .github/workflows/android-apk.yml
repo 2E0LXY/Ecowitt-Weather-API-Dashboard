@@ -61,10 +61,17 @@ jobs:
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew assembleRelease bundleRelease --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v5
         with:
           name: ecowitt-weather-unsigned
           path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Upload Play bundle for signing
+        uses: actions/upload-artifact@v5
+        with:
+          name: ecowitt-play-unsigned
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
