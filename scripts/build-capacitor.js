@@ -35,6 +35,13 @@ if (process.env.DASHBOARD_API_BASE) {
 } else {
   throw new Error('Set DASHBOARD_API_BASE to your HTTPS server');
 }
+const code = Number(process.env.VERSION_CODE || 0);
+if (!Number.isSafeInteger(code)) throw Error('Invalid build number');
+const updateScript = fs.readFileSync(path.join(root,'scripts/updates.js'),'utf8');
+fs.writeFileSync(path.join(dist,'updates.js'), updateScript.replace('__VERSION_CODE__',String(code)));
+html = html.replace('</body>', '<script src="updates.js"></script></body>')
+  .replace(/<button id="bsky-btn"[\s\S]*?<\/button>/, '<a href="https://www.2e0lxy.uk/weather-android/#privacy">Privacy</a>')
+  .replace(/<link href="https:\/\/fonts.googleapis.com[^>]*>/g,'');
 fs.writeFileSync(path.join(dist, 'index.html'), html);
 
 fs.writeFileSync(

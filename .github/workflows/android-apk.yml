@@ -13,10 +13,10 @@ on:
       - ".github/workflows/android-apk.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-debug-apk:
+  build-release-apk:
     runs-on: ubuntu-latest
 
     steps:
@@ -42,8 +42,8 @@ jobs:
 
       - name: Build web assets
         env:
-          DASHBOARD_API_BASE: ${{ vars.DASHBOARD_API_BASE || 'https://2e0lxy.uk' }}
-        run: npm run build
+          DASHBOARD_API_BASE: ${{ vars.DASHBOARD_API_BASE || 'https://www.2e0lxy.uk' }}
+        run: VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER)) npm run build
 
       - name: Generate Android project
         run: npx cap add android
@@ -55,29 +55,16 @@ jobs:
         run: |
           cp scripts/station.xml android/app/src/main/res/drawable/station.xml
           sed -i -E 's#@mipmap/ic_launcher(_round)?#@drawable/station#g' android/app/src/main/AndroidManifest.xml
-          sed -i "s/versionCode 1$/versionCode $((1000 + GITHUB_RUN_NUMBER))/;s/versionName \"1.0\"/versionName \"1.2.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
+          sed -i "s/versionCode 1$/versionCode $((1000 + GITHUB_RUN_NUMBER))/;s/versionName \"1.0\"/versionName \"1.3.$GITHUB_RUN_NUMBER\"/" android/app/build.gradle
 
-      - name: Build debug APK
+      - name: Build release APK
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleRelease --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v5
         with:
-          name: ecowitt-weather-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-
-      - name: Publish APK release asset
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
-          RELEASE_TAG="android-1.2.${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
-          ASSET_NAME="app-debug.apk"
-          gh release create "$RELEASE_TAG" "$APK_PATH#$ASSET_NAME" \
-            --target "$GITHUB_SHA" \
-            --title "Ecowitt Android 1.2.$GITHUB_RUN_NUMBER (test build)" \
-            --notes "Debug APK built from commit $GITHUB_SHA on $(date -u +'%Y-%m-%d %H:%M:%S UTC')." \
-            --prerelease
+          name: ecowitt-weather-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
