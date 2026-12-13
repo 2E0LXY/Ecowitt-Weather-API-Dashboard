@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+runuser -u www-data -- /usr/bin/python3 /usr/local/lib/ecowitt-invites.py "$@"
+case "$1" in
+ enable) message='Invitations are open. Check your email within the next few hours.' ;;
+ pause) message='Invitations are pending while we set up the test.' ;;
+ *) exit 0 ;;
+esac
+sed -i "s|<strong id=\"enrolment\">[^<]*|<strong id=\"enrolment\">$message|" /var/www/weather-android/index.html

@@ -192,3 +192,13 @@ Confirm the certificate matches the previous release. Each new build needs a hig
 Use SSH on the website host. Run python3 /root/ecowitt-android/review.py counts, volunteers or requests. Review requests regularly, verify ownership before disclosing or changing records, and remove resolved requests. Do not post personal data in GitHub. Signups are unverified expressions of interest. Confirm address ownership before adding volunteers in Play Console. Only Google Play opt-ins count. No invitations are sent automatically.
 
 The service user owns /var/lib/ecowitt-testers (0700). The FastAPI route /api/weather-beta requires same-origin JSON. Cron runs expire.py hourly, removing registrations after 90 days and privacy requests after 30 days. Apply removal requests to any exported lists as well.
+
+## Closed-test invitations
+
+On the website host use /usr/local/bin/weather-invites status. Signup remains open when delivery is paused. The private command runs under www-data inside the existing volunteer database. No public route exposes addresses. Invitations are limited to 50 per rolling day. Withdrawals remove associated queue entries. Requests for deletion suppress pending email.
+
+Before enabling, create a dedicated Google Group with self-join enabled, limit member visibility and posting to managers, and add its group email to the closed testing track in Play Console. Publish the test bundle and verify access with a non-admin tester. Copy the group web URL and the Play Console web opt-in URL. Verify the scheduled sender is active before running:
+
+    /usr/local/bin/weather-invites enable 'GROUP_WEB_URL' 'PLAY_WEB_OPT_IN_URL'
+
+Use /usr/local/bin/weather-invites pause to stop delivery. Check status after any update of the download page and reapply the selected setting to refresh its message. The sender claims one recipient at a time, checks eligibility again, sends via Gmail, then records delivery. Uncertain deliveries are held for manual review after ten minutes. Check the ticket reference in Gmail Sent before recording a send with the sent command or releasing a failed claim. Never automatically resend uncertain deliveries. Google Group membership and Play opt-in are separate actions taken by each tester.

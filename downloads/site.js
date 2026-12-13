@@ -31,7 +31,7 @@ async function submit(body,button,result){
    button.hidden=true;
   }else{
    $('#join').reset();
-   result.textContent='Request received. For a new signup, bookmark the private link below. If you signed up before, your original link still applies.';
+   result.textContent='Request received. Invitations will be emailed when the test is available. For a new signup, bookmark the private link below. If you signed up before, your original link still applies.';
    $('#removal').href='#withdraw='+data.key;
    $('#removal').hidden=false;
   }
